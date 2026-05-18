@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Chicken Empire</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: Arial, sans-serif;
+            background: #1a1a2e;
+            color: white;
+            text-align: center;
+            padding: 15px;
+            padding-bottom: 80px;
+            min-height: 100vh;
+            touch-action: manipulation;
+        }
+        h1 { color: #f4d03f; margin: 10px 0; font-size: 24px; }
+        .stats {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+        .stat { background: #16213e; padding: 8px 15px; border-radius: 8px; }
+        #chicken-container { margin: 20px 0; display: flex; flex-wrap: wrap; justify-content: center; }
+        .chicken {
+            font-size: 60px;
+            cursor: pointer;
+            margin: 5px;
+            transition: transform 0.1s;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        .chicken:active { transform: scale(0.85); }
+        .chicken-info { font-size: 12px; margin-top: 2px; }
+        button {
+            background: #4ea8de;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            font-size: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 5px;
+            min-height: 44px;
+            min-width: 44px;
+            -webkit-user-select: none;
+        }
+        button:active { background: #357abd; }
+        .shop { margin-top: 20px; }
+        .shop-item {
+            background: #16213e;
+            padding: 12px;
+            margin: 8px auto;
+            border-radius: 8px;
+            max-width: 280px;
+        }
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #16213e;
+            display: flex;
+            justify-content: space-around;
+            padding: 8px;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        .nav-btn {
+            background: none;
+            font-size: 11px;
+            padding: 5px;
+            color: #888;
+        }
+        .nav-btn.active { color: #f4d03f; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <h1>🐔 Chicken Empire</h1>
+    
+    <div class="stats">
+        <div class="stat">🥚 <span id="eggs">100</span></div>
+        <div class="stat">🌿 <span id="buds">0</span></div>
+        <div class="stat">💰 <span id="coins">0</span></div>
+    </div>
+
+    <div id="farm-view">
+        <p style="font-size: 14px; margin-bottom: 10px;">Eggs per minute: <span id="rate">0</span></p>
+        <div id="chicken-container"></div>
+        <button onclick="collectEggs()">🥚 Collect All Eggs</button>
+    </div>
+
+    <div id="shop-view" class="hidden">
+        <h2>🛒 Shop</h2>
+        <div class="shop-item">
+            <h3>🐔 Basic Chicken</h3>
+            <p style="font-size: 13px;">1 egg per minute</p>
+            <button onclick="buyChicken('basic', 100)">Buy (100 🥚)</button>
+        </div>
+        <div class="shop-item">
+            <h3>🐓 Golden Chicken</h3>
+            <p style="font-size: 13px;">5 eggs per minute</p>
+            <button onclick="buyChicken('golden', 500)">Buy (500 🥚)</button>
+        </div>
+    </div>
+
+    <div id="friends-view" class="hidden">
+        <h2>👥 Friends</h2>
+        <p style="margin: 20px;">Invite friends to earn bonus eggs!</p>
+        <button onclick="shareGame()">📤 Share Game</button>
+    </div>
+
+    <div class="bottom-nav">
+        <button class="nav-btn active" onclick="showView('farm', this)">🏠<br>Farm</button>
+        <button class="nav-btn" onclick="showView('shop', this)">🛒<br>Shop</button>
+        <button class="nav-btn" onclick="showView('friends', this)">👥<br>Friends</button>
+    </div>
+
+    <script>
+        let eggs = 100, buds = 0, coins = 0, chickens = [];
+        const chickenTypes = {
+            basic: { emoji: '🐔', rate: 1, name: 'Basic' },
+            golden: { emoji: '🐓', rate: 5, name: 'Golden' }
+        };
+
+        function showView(view, btn) {
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            ['farm', 'shop', 'friends'].forEach(v => {
+                document.getElementById(v + '-view').classList.add('hidden');
+            });
+            document.getElementById(view + '-view').classList.remove('hidden');
+        }
+
+        function buyChicken(type, cost) {
+            if (eggs >= cost) {
+                eggs -= cost;
+                chickens.push({ type: type, lastCollect: Date.now() });
+                updateDisplay(); renderChickens();
+            } else { alert('Not enough eggs! 🥚'); }
+        }
+
+        function collectEggs() {
+            const now = Date.now(); let collected = 0;
+            chickens.forEach(c => {
+                const type = chickenTypes[c.type];
+                const minutes = (now - c.lastCollect) / 60000;
+                const produced = Math.floor(minutes * type.rate);
+                collected += produced; c.lastCollect = now;
+            });
+            eggs += collected; updateDisplay(); renderChickens();
+            if (collected > 0) alert('+' + collected + ' eggs collected! 🎉');
+        }
+
+        function renderChickens() {
+            const container = document.getElementById('chicken-container');
+            container.innerHTML = '';
+            chickens.forEach(c => {
+                const div = document.createElement('div');
+                div.className = 'chicken';
+                div.innerHTML = chickenTypes[c.type].emoji + '<div class="chicken-info">' + chickenTypes[c.type].name + '</div>';
+                div.onclick = function() {
+                    const now = Date.now();
+                    const type = chickenTypes[c.type];
+                    const minutes = (now - c.lastCollect) / 60000;
+                    const produced = Math.floor(minutes * type.rate);
+                    if (produced > 0) { eggs += produced; c.lastCollect = now; updateDisplay(); }
+                };
+                container.appendChild(div);
+            });
+        }
+
+        function updateDisplay() {
+            document.getElementById('eggs').textContent = Math.floor(eggs);
+            document.getElementById('buds').textContent = buds;
+            document.getElementById('coins').textContent = coins.toFixed(2);
+            let rate = 0; chickens.forEach(c => rate += chickenTypes[c.type].rate);
+            document.getElementById('rate').textContent = rate;
+        }
+
+        function shareGame() {
+            const text = "🐔 Join me in Chicken Empire! Build your farm!";
+            if (navigator.share) {
+                navigator.share({ title: 'Chicken Empire', text: text, url: window.location.href });
+            } else {
+                alert('Copy this link: ' + window.location.href);
+            }
+        }
+
+        setInterval(updateDisplay, 1000);
+        updateDisplay();
+    </script>
+</body>
+</html>
